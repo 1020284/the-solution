@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b18">
+  <meta name="description" content="Nebula Drift: Factions — a free, serverless, peer-to-peer space combat and base-building game.">
+  <title>Nebula Drift: Factions</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main class="game-shell">
+    <canvas id="game" aria-label="Nebula Drift game arena"></canvas>
+
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Nebula Drift home">
+        <span class="brand-mark">✦</span>
+        <span><b>NEBULA DRIFT</b><small>FACTIONS // LIVE SECTOR</small></span>
+      </a>
+      <div class="scoreboard" aria-label="Faction scores">
+        <div class="score solar"><span class="faction-dot"></span><span>SOLARIS</span><b id="solar-score">000</b></div>
+        <div class="score-divider">/</div>
+        <div class="score void"><span class="faction-dot"></span><span>VOID</span><b id="void-score">000</b></div>
+      </div>
+      <div class="top-actions">
+        <div class="mesh-chip" id="mesh-status"><i></i><span id="mesh-label">CONNECTING</span><small id="peer-count">0 PEERS</small></div>
+        <button class="icon-button" id="sound-toggle" aria-label="Toggle sound" title="Toggle sound">♫</button>
+        <button class="icon-button" id="help-toggle" aria-label="Show controls" title="Controls">?</button>
+      </div>
+    </header>
+
+    <section class="left-rail">
+      <article class="pilot-card glass">
+        <div class="pilot-top">
+          <div class="pilot-avatar" id="pilot-avatar">✦</div>
+          <div class="pilot-name"><small>YOUR PILOT</small><b id="pilot-name">DRIFTER</b><span id="team-label">ALIGNING...</span></div>
+          <button class="tiny-button" id="team-switch" title="Switch faction">↻</button>
+        </div>
+        <div class="meter-row"><span>HULL</span><b id="hp-value">100</b></div>
+        <div class="meter"><i id="hp-meter"></i></div>
+        <div class="meter-row"><span>SHIELD</span><b id="shield-value">100</b></div>
+        <div class="meter shield-meter"><i id="shield-meter"></i></div>
+        <div class="pilot-stats"><span>✦ <b id="energy-value">60</b> ENERGY</span><span><b id="kill-value">0</b> K / <b id="death-value">0</b> D</span></div>
+      </article>
+
+      <article class="zone-card glass">
+        <div class="section-label"><span class="pulse-dot"></span> CORE CONTROL <span id="zone-clock">LIVE</span></div>
+        <div class="zone-progress"><i id="solar-control"></i><i id="void-control"></i></div>
+        <div class="zone-legend"><span class="solar-text">SOLARIS <b id="solar-presence">0</b></span><span class="void-text">VOID <b id="void-presence">0</b></span></div>
+        <small>Hold the core to earn faction points</small>
+      </article>
+
+      <article class="feed-card glass">
+        <div class="section-label">COMBAT LOG <span>LIVE</span></div>
+        <div id="kill-feed" class="kill-feed" aria-live="polite"></div>
+      </article>
+    </section>
+
+    <aside class="right-rail">
+      <article class="radar-card glass">
+        <div class="section-label">SECTOR RADAR <span id="radar-coords">000 : 000</span></div>
+        <canvas id="radar" width="190" height="150" aria-label="Sector mini radar"></canvas>
+        <div class="radar-footer"><span><i class="legend-self"></i> YOU</span><span><i class="legend-ally"></i> ALLY</span><span><i class="legend-foe"></i> FOE</span></div>
+      </article>
+      <article class="room-card glass">
+        <div class="section-label">P2P CLOUD MESH <span id="ping-label">-- ms</span></div>
+        <div class="room-line"><span>ROOM</span><b id="room-name">ARENA-PRIME</b></div>
+        <div class="room-buttons">
+          <button class="small-button" id="room-button">CHANGE ROOM</button>
+          <button class="small-button accent-button" id="invite-button">↗ INVITE</button>
+        </div>
+      </article>
+      <div class="incognito-badge"><span>◉</span><div><b>TEST A SECOND PILOT</b><small>Open an Incognito window to join</small></div></div>
+    </aside>
+
+    <div class="bottom-left">
+      <div class="weapon-panel glass">
+        <div class="section-label">WEAPON LOADOUT <span id="weapon-cooldown">READY</span></div>
+        <div class="weapon-list">
+          <button class="weapon active" data-weapon="blaster"><kbd>1</kbd><span>◈</span><b>PLASMA BLASTER</b><small>FAST / BALANCED</small></button>
+          <button class="weapon" data-weapon="scatter"><kbd>2</kbd><span>✣</span><b>SCATTER SHOT</b><small>WIDE / CLOSE</small></button>
+          <button class="weapon" data-weapon="rail"><kbd>3</kbd><span>⌁</span><b>RAILBEAM</b><small>PIERCING / CHARGED</small></button>
+        </div>
+      </div>
+      <div class="objective-pill glass"><span>✧</span><div><b>ENERGY SHARDS</b><small>Collect shards to build your outpost</small></div><kbd id="shard-count">0 NEARBY</kbd></div>
+    </div>
+
+    <div class="bottom-right">
+      <div class="chat-box glass">
+        <div id="chat-messages" class="chat-messages" aria-live="polite"><div class="chat-system">Sector channel online. Keep it friendly.</div></div>
+        <form id="chat-form" autocomplete="off">
+          <span>TEAM //</span><input id="chat-input" maxlength="100" placeholder="Press Enter to send a message..." aria-label="Team chat message">
+          <button aria-label="Send message">↗</button>
+        </form>
+      </div>
+      <div class="controls-hint"><kbd>W A S D</kbd> MOVE <kbd>MOUSE</kbd> AIM <kbd>CLICK</kbd> FIRE <kbd>SHIFT</kbd> BOOST <kbd>B</kbd> BUILD</div>
+    </div>
+
+    <div class="center-message" id="center-message"><span class="reticle">✦</span><b>ENTERING THE DRIFT</b><small>Linking to the global mesh…</small></div>
+
+    <section class="build-menu glass hidden" id="build-menu" aria-label="Build menu">
+      <div class="build-heading"><div><small>TACTICAL FABRICATOR</small><h2>Deploy structure</h2></div><button class="icon-button" id="build-close" aria-label="Close build menu">×</button></div>
+      <div class="build-options">
+        <button class="build-option" data-build="wall"><span class="build-icon wall-icon">▰</span><b>ENERGY WALL</b><small>Blocks hostile fire</small><em>20 ✦</em></button>
+        <button class="build-option" data-build="turret"><span class="build-icon turret-icon">⌖</span><b>AUTO-TURRET</b><small>Targets enemy ships</small><em>40 ✦</em></button>
+        <button class="build-option" data-build="beacon"><span class="build-icon beacon-icon">✚</span><b>REPAIR BEACON</b><small>Restores nearby allies</small><em>30 ✦</em></button>
+      </div>
+      <p>Click a structure, then place it nearby. <kbd>ESC</kbd> to cancel.</p>
+    </section>
+
+    <section class="help-panel glass hidden" id="help-panel">
+      <div class="build-heading"><div><small>FLIGHT MANUAL</small><h2>Controls & signals</h2></div><button class="icon-button" id="help-close" aria-label="Close controls">×</button></div>
+      <div class="help-grid">
+        <span><kbd>W A S D</kbd> / arrows</span><span>Thrust & steer</span>
+        <span><kbd>MOUSE</kbd> + click</span><span>Aim & fire</span>
+        <span><kbd>1 2 3</kbd> / right click</span><span>Change weapon</span>
+        <span><kbd>SHIFT</kbd> / <kbd>SPACE</kbd></span><span>Dash with brief i-frames</span>
+        <span><kbd>B</kbd> / <kbd>E</kbd></span><span>Open build menu</span>
+        <span><kbd>ENTER</kbd></span><span>Team chat</span>
+        <span><kbd>GAMEPAD</kbd></span><span>Left stick move, right stick aim</span>
+      </div>
+      <p>Peer-to-peer play uses public Nostr signaling relays. Game traffic is sent directly between browsers. No account or game server is required; the shared arena is best-effort mesh state.</p>
+    </section>
+
+    <button class="touch-toggle" id="touch-toggle" aria-label="Toggle touchscreen controls">☷ <span>TOUCH</span></button>
+    <section class="touch-controls hidden" id="touch-controls" aria-label="Touch controls">
+      <div class="stick-wrap" id="move-stick"><div class="stick-base"><i></i><b></b></div><small>MOVE</small></div>
+      <div class="touch-actions">
+        <button id="touch-weapon">◈<small>WEAPON</small></button>
+        <button id="touch-dash">»<small>BOOST</small></button>
+        <button id="touch-build">＋<small>BUILD</small></button>
+        <button id="touch-fire">✦<small>FIRE</small></button>
+      </div>
+      <div class="stick-wrap aim-stick" id="aim-stick"><div class="stick-base"><i></i><b></b></div><small>AIM</small></div>
+    </section>
+
+    <div class="toast-region" id="toast-region" aria-live="polite"></div>
+    <footer><span>NEBULA DRIFT // BUILD YOUR FRONTIER</span><span>60 FPS · WEBRTC MESH · NO BACKEND</span></footer>
+  </main>
+</body>
+</html>
